@@ -1,0 +1,72 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>601 一週聯絡簿</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f8fc;--card:#fff;--line:#d9e6f3;--text:#1f2f46;--muted:#7a8aa0;--acc:#3d7bd6;--head:#eaf2fb;--today:#ffe3ea;--todayb:#f08aa5}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:2px solid var(--line);padding:10px 14px}
+.hin{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:18px;margin:0;flex:1 1 auto}
+.nav{display:flex;gap:6px;align-items:center;flex:1 1 360px}
+.nav button{font:inherit;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--text);border-radius:999px;padding:5px 14px;cursor:pointer;white-space:nowrap}
+.nav button:disabled{opacity:.35;cursor:default}.nav .now{background:var(--acc);border-color:var(--acc);color:#fff}
+.nav b{flex:1;text-align:center;font-size:15px;white-space:nowrap}
+main{padding:12px;max-width:1200px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.day{background:var(--card);border:2px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin-top:90px}
+.day h2{margin:0;font-size:16px;padding:8px 12px;background:var(--head);display:flex;gap:8px;align-items:center}
+.day.today{border-color:var(--todayb);box-shadow:0 4px 14px rgba(240,138,165,.25)}.day.today h2{background:var(--today)}
+.tag{font-size:12px;background:var(--todayb);color:#fff;border-radius:999px;padding:1px 8px}
+.body{padding:10px 14px;font-size:17px;line-height:1.7;font-weight:600;word-break:break-word}
+.body ol,.body ul{margin:0;padding-left:1.4em}.body p,.body div{margin:0}
+.body img{max-width:100%}
+.empty{color:var(--muted);font-weight:500;font-size:15px}
+.ev{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px 10px;border-top:1.5px dashed var(--line);background:#fbfdff}
+.ev span{font-size:13px;border-radius:8px;padding:2px 9px;background:#eef3ff;color:#2f5fb3;font-weight:700}
+.ev span.exam{background:#fff0e0;color:#b85c00}.ev span.snk{background:#ffe3ef;color:#c2255c}.ev span.hol{background:#ffe8e8;color:#c92a2a}
+.ev small{font-weight:600;opacity:.75;margin-right:4px}
+.msg{text-align:center;color:var(--muted);padding:40px 10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+@media print{header .nav{display:none}header{position:static}.grid{grid-template-columns:repeat(2,1fr)}body{background:#fff}}
+</style></head>
+<body>
+<header><div class="hin"><h1 id="ttl">📒 601 一週聯絡簿</h1>
+  <div class="nav"><button id="prev" title="上一週">◀</button><b id="rng">讀取中…</b><button id="next" title="下一週">▶</button><button class="now" id="now">本週</button></div></div></header>
+<main><div id="box" class="msg">讀取中…</div></main>
+<footer>Created by YUTI × Claude</footer>
+<script>
+// 資料從「601 對外網站」拿（就是你部署的 script.google.com 網址）
+var API='https://script.google.com/macros/s/AKfycbzYmpV5PEBTK2cY-HrZBJWqK_Fo6pFGXFj2Fhe3qSn-GZZM2k6aygeIFnl-k4UkfCGa/exec';
+var cur='',term=null,today='';
+var WD='日一二三四五六';
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function add(ymd,n){var p=ymd.split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]+n));return d.toISOString().slice(0,10);}
+function md(ymd){var d=new Date(ymd+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）';}
+// 聯絡簿內容是老師寫的格式文字：保留粗體、顏色、編號，去掉字級和任何程式
+function clean(html){var t=document.createElement('template');t.innerHTML=html||'';
+  t.content.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(function(x){x.remove();});
+  t.content.querySelectorAll('*').forEach(function(el){[].slice.call(el.attributes).forEach(function(a){var n=a.name.toLowerCase();if(/^on/.test(n)||(n==='href'&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name);});if(el.tagName==='A'){el.setAttribute('target','_blank');el.setAttribute('rel','noopener');}
+    if(el.style){el.style.fontSize='';el.style.lineHeight='';el.style.writingMode='';el.style.width='';el.style.height='';}if(el.tagName==='FONT')el.removeAttribute('size');});
+  return t.innerHTML;}
+function hasText(h){var d=document.createElement('div');d.innerHTML=h||'';return d.textContent.replace(/\s/g,'')!=='';}
+function load(wk){$('box').className='msg';$('box').textContent='讀取中…';
+  fetch(API+'?api=week&w='+encodeURIComponent(wk||'')).then(function(r){return r.json();}).then(show).catch(function(e){$('box').className='msg';$('box').textContent='讀不到資料，請稍後重新整理（'+(e&&e.message||e)+'）';});}
+var opened=false;
+function vid(){try{var v=localStorage.getItem('wv-id');if(!/^[a-z0-9]{8,24}$/.test(v||'')){v=(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(0,20);localStorage.setItem('wv-id',v);}return v;}catch(e){return 'anon'+Math.random().toString(36).slice(2,10);}}
+function logIt(wk){try{fetch(API+'?api=log&v='+vid()+'&w='+wk+'&o='+(opened?'0':'1'),{mode:'no-cors'});opened=true;}catch(e){}}
+function show(D){logIt(D.wk);cur=D.wk;term=D.term;today=D.today;$('ttl').textContent='📒 '+D.title;
+  $('rng').textContent=md(D.days[0].date)+' – '+md(D.days[4].date);
+  $('prev').disabled=!!(term&&add(cur,-7)<term.start);$('next').disabled=!!(term&&add(cur,7)>term.end);$('now').style.visibility=(today>=cur&&today<=add(cur,6))?'hidden':'visible';
+  try{history.replaceState(null,'','?w='+cur);}catch(e){}
+  $('box').className='grid';
+  $('box').innerHTML=D.days.map(function(d){var t=d.date===today;
+    return '<section class="day'+(t?' today':'')+'" id="d'+d.date+'"><h2>'+md(d.date)+(t?'<span class="tag">今天</span>':'')+'</h2>'
+      +'<div class="body">'+(hasText(d.html)?clean(d.html):'<span class="empty">（沒有內容）</span>')+'</div>'
+      +(d.ev.length?'<div class="ev">'+d.ev.map(function(e){return '<span class="'+esc(e.k)+'">'+(e.ic?esc(e.ic)+' ':'')+(e.lab?'<small>'+esc(e.lab)+'</small>':'')+esc(e.t)+'</span>';}).join('')+'</div>':'')+'</section>';}).join('');
+  var td=document.getElementById('d'+today);if(td&&window.innerWidth<700)setTimeout(function(){td.scrollIntoView({behavior:'smooth',block:'start'});},200);}
+$('prev').onclick=function(){if(!this.disabled)load(add(cur,-7));};
+$('next').onclick=function(){if(!this.disabled)load(add(cur,7));};
+$('now').onclick=function(){load('');};
+(function(){var w='';try{w=new URLSearchParams(location.search).get('w')||'';}catch(e){}load(/^\d{4}-\d{2}-\d{2}$/.test(w)?w:'');})();
+</script>
+</body></html>
